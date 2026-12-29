@@ -3,15 +3,10 @@ kind: PipelineRun
 metadata:
   name: waltr-release
   annotations:
-    pipelinesascode.tekton.dev/task: "[https://git.holdenitdown.net/rfhold/homelab/raw/commit/c4534af343b43fb0ae60f8772dbbaa9922ac004b/src/components/tekton-tasks/service-promote-v1.yaml, https://git.holdenitdown.net/rfhold/homelab/raw/commit/db8891ad3b9467db8ff15d80bb931e01c2af2e0d/src/components/tekton-tasks/service-pulumi-up-v1.yaml]"
+    pipelinesascode.tekton.dev/task: "[https://git.holdenitdown.net/rfhold/homelab/raw/branch/main/src/components/tekton-tasks/service-promote-v1.yaml]"
     pipelinesascode.tekton.dev/on-cel-expression: 'event == "push" && target_branch.matches("^refs/tags/v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$")'
     pipelinesascode.tekton.dev/max-keep-runs: "10"
 spec:
-  taskRunSpecs:
-    - pipelineTaskName: deploy-production
-      podTemplate:
-        nodeSelector:
-          kubernetes.io/arch: amd64
   timeouts:
     pipeline: 2h0m0s
   params:
@@ -24,6 +19,10 @@ spec:
     - name: base-image
       value: "{{ CONTAINER_REGISTRY }}/{{ repo_owner }}/waltr"
   pipelineSpec:
+    results:
+      - name: published-images
+        type: string
+        value: '$(tasks.promote-release.results.images)'
     params:
       - name: repo-url
         type: string
@@ -159,28 +158,6 @@ spec:
             value: $(tasks.validate-release.results.tag)
           - name: images
             value: '[{"key":"image","repository":"$(params.base-image)","platforms":["amd64","arm64"],"user":"65532:65532"},{"key":"workerImage","repository":"$(params.base-image)-worker","platforms":["amd64","arm64"],"user":"65532:65532"}]'
-      - name: deploy-production
-        runAfter:
-          - promote-release
-        retries: 1
-        taskRef:
-          name: service-pulumi-up-v1
-        params:
-          - name: source-subdir
-            value: infra/pulumi
-          - name: stack
-            value: prod
-          - name: image-config
-            value: $(tasks.promote-release.results.images)
-          - name: authentik-enabled
-            value: 'true'
-          - name: grafana-enabled
-            value: 'false'
-          - name: openbao-enabled
-            value: 'false'
-        workspaces:
-          - name: source
-            workspace: source
 
   workspaces:
     - name: source

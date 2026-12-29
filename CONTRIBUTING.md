@@ -31,7 +31,7 @@ Run the static local Compose development profile:
 
 `docker compose --profile dev up`
 
-Repository Compose profiles are local development/test infrastructure. The Dockerfile's `runtime` target supports production containers; repository infrastructure and workload deployment are defined only in `infra/pulumi/`.
+Repository Compose profiles support local development and tests. Make infrastructure and workload changes in [Homelab’s Waltr program](https://git.holdenitdown.net/rfhold/homelab/src/branch/main/programs/waltr).
 
 Run TUI without starting the server:
 

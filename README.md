@@ -102,7 +102,7 @@ Run the local development container profile:
 
 `docker compose --profile dev up`
 
-`compose.yml` is fixed local development/test infrastructure. The Dockerfile's nonroot `runtime` target supports production containers; Pulumi under `infra/pulumi/` owns the repository deployment. See [deployment configuration](docs/deployment.md) for OIDC, storage, containers, and release behavior.
+`compose.yml` supports local development and tests. Waltr publishes server and worker images. [Homelab](https://git.holdenitdown.net/rfhold/homelab/src/branch/main/programs/waltr) owns the Pulumi deployment. See [deployment configuration](docs/deployment.md) for OIDC, storage, containers, and release behavior.
 
 Run browser-level server-backed web tests against the Compose image:
 

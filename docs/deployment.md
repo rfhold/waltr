@@ -309,7 +309,7 @@ Sources: [server asset build](../crates/waltr-server/build.rs), [web Vite build]
 [asset service](../crates/waltr-server/src/mcp_apps_host/container.rs), [CLI](../crates/waltr-server/src/main.rs),
 and [web policy](../crates/waltr-web/src/mcp-apps/policy.ts).
 Hosted opt-in sources: [standalone policy](../crates/waltr-server/src/standalone_apps.rs),
-[Pulumi topology](../infra/pulumi/index.ts), [preview stack](../infra/pulumi/Pulumi.preview.yaml), and [production stack](../infra/pulumi/Pulumi.prod.yaml).
+[Homelab’s Waltr program and stack configuration](https://git.holdenitdown.net/rfhold/homelab/src/branch/main/programs/waltr).
 
 ## Agent Session Storage
 
@@ -808,7 +808,7 @@ Android excludes all app-private files, databases, shared preferences, and root 
 
 ## Authentik And Pulumi Deployment
 
-The repository's supported infrastructure/workload definition is Pulumi under `infra/pulumi/`; there is no Kustomize deployment. Each `preview` and `prod` stack is defined to provision the Kubernetes workload, PostgreSQL, S3-compatible session/backup bucket, and two Authentik providers:
+Homelab owns the `waltr` Pulumi program. Keep `infra/pulumi/` here only as a rollback reference. Each of the `preview` and `prod` stacks provisions the Kubernetes workload, PostgreSQL, S3-compatible session/backup bucket, and two Authentik providers:
 
 | Provider | Type | Use |
 | --- | --- | --- |
@@ -844,13 +844,13 @@ CloudNativePG writes compressed WAL and data backups under the generated S3 buck
 
 ### Release Pipelines
 
-The server preview and stable-release workflows use `pipelinesascode.tekton.dev/task` to import and inline only their referenced shared Tasks from immutable Homelab commits. Both pin `service-pulumi-up-v1` to `db8891ad3b9467db8ff15d80bb931e01c2af2e0d`; the build, manifest and promote Tasks use `c4534af343b43fb0ae60f8772dbbaa9922ac004b`. Installing a cluster Task does not automatically resolve a named `taskRef` during Pipelines as Code processing. Shared service Task updates require an explicit consumer pin update and separately approved Task installation before execution; source or cluster availability alone does not prove run health. The separate Tauri prerelease imports retain their existing contract.
+Server pipelines import shared build, manifest and promotion Tasks from Homelab’s `main` branch. They return `published-images` with immutable `image` and `workerImage` references. Homelab verifies successful push results, records both pins and deploys the corresponding stack.
 
-Pipelines as Code definitions under `.tekton/` separate server deployment from application prereleases. Push and incoming events on `main` target only the `preview` stack. After checkout and the private-material scan, four independent `service-build-v1` Tasks build server (`runtime`) and worker (`worker-runtime`) images on their native amd64 and arm64 BuildKit endpoints. Both images require user `65532:65532` and the full commit SHA as the OCI revision. Each image's `service-manifest-v1` Task joins its immutable build results in amd64/arm64 order and publishes an index at `<repository>:<full-commit-SHA>`. It publishes no Tauri application release.
+Push and incoming events on `main` build server (`runtime`) and worker (`worker-runtime`) images on native amd64 and arm64 BuildKit endpoints after the private-material scan. Both images require user `65532:65532` and the full commit SHA as the OCI revision. Each `service-manifest-v1` Task joins the immutable results in amd64/arm64 order and publishes an index at `<repository>:<full-commit-SHA>`. Only a successful push on `main` qualifies for automatic preview deployment.
 
 The production pipeline is triggered only by an exact stable `vX.Y.Z` tag and retains trusted signed annotated-tag, full webhook SHA, and `origin/main` ancestry validation. It never builds images or joins source manifests: one `service-promote-v1` Task resolves both bare full-SHA indexes, verifies platforms, runtime users, and revision, then checks both stable destinations before publishing either. Missing sources and conflicting tags fail without a rebuild fallback. Only a structured `MANIFEST_UNKNOWN` 404 permits creating an absent tag. Registry writes are not atomic; retries accept matching completed tags and finish the remaining publication. Registry-side immutable tags or exclusive writers remain necessary against concurrent external writers. No application `latest` alias is published. RC tags cannot trigger this stable pipeline.
 
-Both environments use the installed homelab `service-pulumi-up-v1` Task with `source-subdir=infra/pulumi`, immutable `image` and `workerImage` config values, and the `preview` or `prod` stack. It runs a frozen Bun install and direct `pulumi up --yes --skip-preview`, not a separate preview. Authentik credentials are enabled; Grafana and OpenBao access are disabled. Existing cluster, Pulumi, Authentik, Git, and registry credential boundaries remain prerequisites. The four shared v1 Tasks must be installed separately before activating these consumers. Tests are not part of either deployment DAG; security scans and image identity validation remain required.
+Stable tags qualify for `waltr/prod`. Use [Homelab’s delivery procedure](https://git.holdenitdown.net/rfhold/homelab/src/branch/main/docs/deployment/operations/app-delivery.md) for manual stack previews and updates. A successful publication alone does not establish deployment health.
 
 A failed or cancelled server PipelineRun does not prove rollback or the absence of external effects. Completed image publication and Pulumi changes can remain; the pipeline promises no automatic rollback. Remote BuildKit can continue or finish after cancellation; its final status requires separate confirmation. Before an authorized retry, inspect immutable aliases and digests, remote BuildKit status, and Pulumi pending operations and resources. Live inspection, retry, and rollback each require exact target-specific authorization.
 
