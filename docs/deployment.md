@@ -808,7 +808,7 @@ Android excludes all app-private files, databases, shared preferences, and root 
 
 ## Authentik And Pulumi Deployment
 
-Homelab owns the `waltr` Pulumi program. Keep `infra/pulumi/` here only as a rollback reference. Each of the `preview` and `prod` stacks provisions the Kubernetes workload, PostgreSQL, S3-compatible session/backup bucket, and two Authentik providers:
+Homelab owns the [`waltr` Pulumi program](https://git.holdenitdown.net/rfhold/homelab/src/branch/main/programs/waltr). Each of the `preview` and `prod` stacks provisions the Kubernetes workload, PostgreSQL, S3-compatible session/backup bucket, and two Authentik providers:
 
 | Provider | Type | Use |
 | --- | --- | --- |
@@ -852,7 +852,7 @@ The production pipeline is triggered only by an exact stable `vX.Y.Z` tag and re
 
 Stable tags qualify for `waltr/prod`. Use [Homelab’s delivery procedure](https://git.holdenitdown.net/rfhold/homelab/src/branch/main/docs/deployment/operations/app-delivery.md) for manual stack previews and updates. A successful publication alone does not establish deployment health.
 
-A failed or cancelled server PipelineRun does not prove rollback or the absence of external effects. Completed image publication and Pulumi changes can remain; the pipeline promises no automatic rollback. Remote BuildKit can continue or finish after cancellation; its final status requires separate confirmation. Before an authorized retry, inspect immutable aliases and digests, remote BuildKit status, and Pulumi pending operations and resources. Live inspection, retry, and rollback each require exact target-specific authorization.
+Published images can persist after a server PipelineRun fails or stops. Remote BuildKit can continue or finish after cancellation. Before an authorized retry, inspect immutable aliases, digests and remote BuildKit status. Check Homelab deployment status separately. Live inspection, retry, and rollback each require exact target-specific authorization.
 
 The Tauri prerelease definition is triggered only by an exact `vX.Y.Z-rc.N` tag. Before any build it requires the tag to be annotated, signed by a key in `waltr-release-trusted-signers`, resolved to the full webhook commit SHA, and reachable from `origin/main`. It strips the tag signature from the annotated message and uses the remaining message as the Forgejo release body. Version components have no leading zeros. The build additionally requires `X <= 20`, `Y <= 99`, `Z <= 999`, and `1 <= N <= 999`, and computes Android versionCode as `X*100000000 + Y*1000000 + Z*1000 + N` with an explicit signed 32-bit check.
 
@@ -862,7 +862,7 @@ The prerelease PipelineRun references the shared homelab Tasks from the homelab 
 
 #### CI Image Adoption Boundaries
 
-Maintained CI tool images use `latest` with `imagePullPolicy: Always`; the deployment steps select `cr.holdenitdown.net/rfhold/general-ci:latest`. Retained third-party tools keep their exact version and digest pins; image publication and verification now belong to the shared v1 Tasks. Dockerfile bases and application runtime parameters remain unchanged. The maintained Tauri builder also selects `latest`, subject to the publication prerequisite below.
+Maintained CI tool images use `latest` with `imagePullPolicy: Always`. Retained third-party tools keep their exact version and digest pins; image publication and verification now belong to the shared v1 Tasks. Dockerfile bases and application runtime parameters remain unchanged. The maintained Tauri builder also selects `latest`, subject to the publication prerequisite below.
 
 The homelab Rust/web contract provides Bookworm, Rust 1.96.0, Node.js 24.18.0, pnpm 11.5.0, and wasm-bindgen CLI 0.2.122. Its pipeline defines native amd64/arm64 verification before a unique multi-architecture manifest and an immutable `image-reference` result. After digest validation, the pipeline copies that verified manifest digest to `latest`; the unique tag and immutable result remain intact.
 

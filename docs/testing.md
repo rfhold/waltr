@@ -412,9 +412,7 @@ Verify that committed launcher resources are deterministically generated from th
 
 This check requires `rsvg-convert`, ImageMagick, and `perl`. It validates dimensions, adaptive foreground transparency, resource identity, and removal of the superseded green/lime palette. It does not validate launcher masking or icon caching on a device.
 
-Validate the Pulumi source registration and deployment shape without applying a stack:
-
-`bun run --cwd infra/pulumi build && bun run --cwd infra/pulumi test`
+Validate deployment changes in [Homelab’s Waltr program](https://git.holdenitdown.net/rfhold/homelab/src/branch/main/programs/waltr).
 
 Package, feature-tree, and Gradle checks do not prove Android runtime behavior. Installed-device validation remains a separate required gate.
 
