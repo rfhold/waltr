@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "application": "waltr",
+  "platforms": {
+    "android": {
+      "environment": "android",
+      "dockerfile": "packaging/tauri/Dockerfile",
+      "artifacts": ["waltr-android-*.apk"],
+      "cache": ["cargo", "rust-target", "gradle", "pnpm"]
+    },
+    "appimage": {
+      "environment": "appimage",
+      "dockerfile": "packaging/tauri/Dockerfile",
+      "artifacts": ["waltr-appimage-*.AppImage"],
+      "cache": ["cargo", "rust-target", "pnpm"]
+    }
+  }
+}
